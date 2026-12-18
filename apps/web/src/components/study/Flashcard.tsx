@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { clsx } from "clsx";
 import { Check, Eye, RotateCcw } from "lucide-react";
+import { DifficultyScore } from "@/components/books/DifficultyScore";
 import { Button } from "@/components/ui/Button";
 import { Kbd } from "@/components/ui/Kbd";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
@@ -62,6 +63,7 @@ export function Flashcard({ card, bookLanguage, nativeLanguage, onAnswer }: Prop
             <span className="text-xs font-medium tracking-wide text-app-text-subtle uppercase">
               {m.flashcard_front_label()}
             </span>
+            <DifficultyScore difficulty={card.difficulty} isHard={card.isHard} />
             <span
               className="font-display text-5xl/tight tracking-tight text-balance text-app-text sm:text-6xl/tight"
               dir={directionFor(bookLanguage)}

@@ -12,7 +12,9 @@ export {
   combinePriority,
   difficultyFromRank,
   earlinessScore,
+  effectiveDifficulty,
   frequencyWeight,
+  hardnessScore,
   storyImportanceScore,
 } from "./scoring";
 export type {

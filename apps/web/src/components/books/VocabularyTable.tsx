@@ -1,7 +1,17 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { Check, Clapperboard, MoreHorizontal, Pencil, RotateCcw, Trash2, X } from "lucide-react";
+import {
+  BookmarkPlus,
+  Check,
+  Clapperboard,
+  Flame,
+  MoreHorizontal,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -22,12 +32,13 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { directionFor } from "@/lib/languages";
-import { difficultyLabel, phraseTypeLabel, statusLabel } from "@/lib/vocabularyLabels";
+import { phraseTypeLabel, statusLabel } from "@/lib/vocabularyLabels";
 import type { ReviewStatus } from "@/lib/vocabularyLabels";
 import { m } from "@/paraglide/messages.js";
 import type { VocabularyCardRow } from "@/utils/apiTypes";
 import { orpc } from "@/utils/orpc";
 import { DeleteCardsDialog } from "./DeleteCardsDialog";
+import { DifficultyScore } from "./DifficultyScore";
 import { EditCardDialog } from "./EditCardDialog";
 import { WordVideoDialog } from "./WordVideoDialog";
 
@@ -49,34 +60,6 @@ function statusBadgeVariant({ status }: { status: ReviewStatus }) {
       return "success" as const;
     }
   }
-}
-
-function difficultyDots({ difficulty }: { difficulty: number }): number {
-  if (difficulty < 0.34) {
-    return 1;
-  }
-  return difficulty < 0.67 ? 2 : 3;
-}
-
-function DifficultyDots({ difficulty }: { difficulty: number }) {
-  const filled = difficultyDots({ difficulty });
-  return (
-    <span
-      className="inline-flex items-center gap-0.5"
-      aria-label={difficultyLabel({ difficulty })}
-      title={difficultyLabel({ difficulty })}
-    >
-      {[1, 2, 3].map((dot) => (
-        <span
-          key={dot}
-          className={clsx(
-            "size-1.5 rounded-full",
-            dot <= filled ? "bg-app-text" : "bg-app-border-strong",
-          )}
-        />
-      ))}
-    </span>
-  );
 }
 
 export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) {
@@ -123,6 +106,46 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
     },
   });
 
+  const setHard = useMutation({
+    ...orpc.cards.setHard.mutationOptions(),
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: orpc.cards.list.key() });
+      const previous = queryClient.getQueriesData<ReadonlyArray<VocabularyCardRow>>({
+        queryKey: orpc.cards.list.key(),
+      });
+      const ids = new Set(variables.cardIds);
+      queryClient.setQueriesData<ReadonlyArray<VocabularyCardRow>>(
+        { queryKey: orpc.cards.list.key() },
+        (current) =>
+          current?.map((card) =>
+            ids.has(card.id)
+              ? {
+                  ...card,
+                  isHard: variables.isHard,
+                  status: variables.isHard && card.status !== "LEARNING" ? "LEARNING" : card.status,
+                }
+              : card,
+          ),
+      );
+      setSelectedIds(new Set());
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      for (const [key, data] of context?.previous ?? []) {
+        queryClient.setQueryData(key, data);
+      }
+      toast.error(error instanceof Error ? error.message : m.error_updating_cards());
+    },
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: orpc.cards.list.key() }),
+        queryClient.invalidateQueries({ queryKey: orpc.books.get.key() }),
+        queryClient.invalidateQueries({ queryKey: orpc.books.list.key() }),
+        queryClient.invalidateQueries({ queryKey: orpc.study.session.key() }),
+      ]);
+    },
+  });
+
   function toggle(id: string, checked: boolean) {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -141,6 +164,14 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
     }
   }
 
+  function markSelectedHard(isHard: boolean) {
+    if (visibleSelected.length > 0) {
+      setHard.mutate({ cardIds: visibleSelected, isHard });
+    }
+  }
+
+  const isUpdating = setStatus.isPending || setHard.isPending;
+
   return (
     <>
       <div className="overflow-hidden rounded-2xl border border-app-border bg-app-surface shadow-(--app-shadow-raised)">
@@ -158,6 +189,7 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
                 />
               </TableHead>
               <TableHead>{m.column_word()}</TableHead>
+              <TableHead>{m.column_hardness()}</TableHead>
               <TableHead>{m.column_meaning()}</TableHead>
               <TableHead>
                 <span className="hidden lg:inline">{m.column_context()}</span>
@@ -196,7 +228,6 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
                         >
                           {card.displayForm}
                         </span>
-                        <DifficultyDots difficulty={card.difficulty} />
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-app-text-subtle">
                         {card.partOfSpeech == null || card.partOfSpeech.length === 0 ? null : (
@@ -211,6 +242,9 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
                         <span>· {m.chapter_short({ chapter: card.firstChapterIndex + 1 })}</span>
                       </div>
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    <DifficultyScore difficulty={card.difficulty} isHard={card.isHard} />
                   </TableCell>
                   <TableCell>
                     <div
@@ -251,30 +285,55 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
+                      {card.status === "LEARNING" ? null : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={isUpdating}
+                          aria-label={m.action_need_to_learn_item({ item: card.displayForm })}
+                          onClick={() => {
+                            setStatus.mutate({ cardIds: [card.id], status: "LEARNING" });
+                          }}
+                        >
+                          <BookmarkPlus />
+                          <span className="hidden xl:inline">{m.action_need_to_learn()}</span>
+                        </Button>
+                      )}
                       <Button
                         type="button"
-                        variant={card.status === "KNOWN" ? "subtle" : "outline"}
+                        variant={card.isHard ? "secondary" : "subtle"}
                         size="xs"
-                        disabled={setStatus.isPending}
+                        disabled={isUpdating}
                         aria-label={
-                          card.status === "KNOWN"
-                            ? m.action_mark_learning_item({ item: card.displayForm })
-                            : m.action_mark_known_item({ item: card.displayForm })
+                          card.isHard
+                            ? m.action_unmark_hard_item({ item: card.displayForm })
+                            : m.action_mark_hard_item({ item: card.displayForm })
                         }
                         onClick={() => {
-                          setStatus.mutate({
-                            cardIds: [card.id],
-                            status: card.status === "KNOWN" ? "LEARNING" : "KNOWN",
-                          });
+                          setHard.mutate({ cardIds: [card.id], isHard: !card.isHard });
                         }}
                       >
-                        {card.status === "KNOWN" ? <RotateCcw /> : <Check />}
+                        <Flame />
                         <span className="hidden xl:inline">
-                          {card.status === "KNOWN"
-                            ? m.action_mark_learning()
-                            : m.action_mark_known()}
+                          {card.isHard ? m.action_unmark_hard() : m.action_mark_hard()}
                         </span>
                       </Button>
+                      {card.status === "KNOWN" ? null : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          disabled={isUpdating}
+                          aria-label={m.action_mark_known_item({ item: card.displayForm })}
+                          onClick={() => {
+                            setStatus.mutate({ cardIds: [card.id], status: "KNOWN" });
+                          }}
+                        >
+                          <Check />
+                          <span className="hidden xl:inline">{m.flashcard_i_know_this()}</span>
+                        </Button>
+                      )}
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={
@@ -303,6 +362,22 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
                           >
                             <Clapperboard />
                             {m.video_watch_scene()}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setHard.mutate({ cardIds: [card.id], isHard: !card.isHard });
+                            }}
+                          >
+                            <Flame />
+                            {card.isHard ? m.action_unmark_hard() : m.action_mark_hard()}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setStatus.mutate({ cardIds: [card.id], status: "LEARNING" });
+                            }}
+                          >
+                            <BookmarkPlus />
+                            {m.action_need_to_learn()}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => {
@@ -338,7 +413,7 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
           <div
             role="toolbar"
             aria-label={m.bulk_actions()}
-            className="pointer-events-auto flex w-full max-w-2xl animate-rise flex-wrap items-center justify-between gap-2 rounded-2xl border border-app-border bg-app-ink p-2 text-app-canvas shadow-(--app-shadow-floating)"
+            className="pointer-events-auto flex w-full max-w-3xl animate-rise flex-wrap items-center justify-between gap-2 rounded-2xl border border-app-border bg-app-ink p-2 text-app-canvas shadow-(--app-shadow-floating)"
           >
             <span className="flex items-center gap-2 px-3 text-sm font-medium">
               <span className="rounded-md bg-app-highlight px-1.5 py-0.5 font-mono text-xs text-app-ink">
@@ -362,25 +437,37 @@ export function VocabularyTable({ cards, bookLanguage, nativeLanguage }: Props) 
                 type="button"
                 variant="secondary"
                 size="sm"
-                disabled={setStatus.isPending}
+                disabled={isUpdating}
                 onClick={() => {
                   markSelected("LEARNING");
                 }}
               >
-                <RotateCcw />
-                {m.action_mark_learning()}
+                <BookmarkPlus />
+                {m.action_need_to_learn()}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isUpdating}
+                onClick={() => {
+                  markSelectedHard(true);
+                }}
+              >
+                <Flame />
+                {m.action_mark_hard()}
               </Button>
               <Button
                 type="button"
                 variant="success"
                 size="sm"
-                disabled={setStatus.isPending}
+                disabled={isUpdating}
                 onClick={() => {
                   markSelected("KNOWN");
                 }}
               >
                 <Check />
-                {m.action_mark_known()}
+                {m.flashcard_i_know_this()}
               </Button>
               <Button
                 type="button"

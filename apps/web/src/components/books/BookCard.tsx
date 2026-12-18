@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, BookOpen, FileText, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { Progress } from "@/components/ui/Progress";
 import { useLocale } from "@/hooks/useLocale";
 import { languageLabel } from "@/lib/languages";
 import { formatRelativeDate, levelLabel } from "@/lib/vocabularyLabels";
@@ -80,24 +79,11 @@ export function BookCard({ book }: Props) {
         </div>
 
         <div className="mt-auto flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs text-app-text-muted">
-            <span>
-              {book.cardCount === 0
-                ? m.book_card_no_cards()
-                : m.book_card_to_learn({ count: toLearn })}
-            </span>
-            <span className="font-mono font-semibold text-app-text">
-              {book.knownCount}/{book.cardCount}
-            </span>
-          </div>
-          <Progress
-            value={book.knownCount}
-            secondaryValue={book.learningCount}
-            max={Math.max(1, book.cardCount)}
-            tone="success"
-            size="sm"
-            label={m.book_card_progress_label()}
-          />
+          <p className="text-sm text-app-text-muted">
+            {book.cardCount === 0
+              ? m.book_card_no_cards()
+              : m.book_card_to_learn({ count: toLearn })}
+          </p>
           <div className="flex items-center justify-between pt-1 text-xs text-app-text-subtle">
             <span>{levelLabel({ level: book.level })}</span>
             <span>{formatRelativeDate(new Date(book.updatedAt), locale)}</span>

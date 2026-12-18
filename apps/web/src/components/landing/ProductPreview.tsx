@@ -5,10 +5,10 @@ import { Progress } from "@/components/ui/Progress";
 import { m } from "@/paraglide/messages.js";
 
 const PREVIEW_WORDS = [
-  { word: "reluctant", meaning: m.preview_word_1_meaning, chapter: 1, score: 96 },
-  { word: "brittle", meaning: m.preview_word_2_meaning, chapter: 1, score: 91 },
-  { word: "to come to terms", meaning: m.preview_word_3_meaning, chapter: 2, score: 88 },
-  { word: "ember", meaning: m.preview_word_4_meaning, chapter: 3, score: 82 },
+  { word: "reluctant", meaning: m.preview_word_1_meaning, chapter: 1, score: 9 },
+  { word: "brittle", meaning: m.preview_word_2_meaning, chapter: 1, score: 8 },
+  { word: "to come to terms", meaning: m.preview_word_3_meaning, chapter: 2, score: 8 },
+  { word: "ember", meaning: m.preview_word_4_meaning, chapter: 3, score: 7 },
 ] as const;
 
 /** A static, illustrative mock of the book page. No live data: it is a marketing preview. */
@@ -39,21 +39,15 @@ export function ProductPreview() {
           <div className="grid grid-cols-3 gap-3">
             <PreviewStat label={m.preview_stat_to_learn()} value="37" tone="accent" />
             <PreviewStat label={m.preview_stat_learning()} value="12" tone="warning" />
-            <PreviewStat label={m.preview_stat_known()} value="41" tone="success" />
+            <PreviewStat label={m.preview_stat_hard()} value="9" tone="warning" />
           </div>
 
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between text-xs text-app-text-muted">
               <span>{m.preview_progress_label()}</span>
-              <span className="font-mono font-semibold text-app-text">46%</span>
+              <span className="font-mono font-semibold text-app-text">12/37</span>
             </div>
-            <Progress
-              value={41}
-              secondaryValue={12}
-              max={90}
-              tone="success"
-              label={m.preview_progress_label()}
-            />
+            <Progress value={12} max={37} tone="accent" label={m.preview_progress_label()} />
           </div>
 
           <ul className="flex flex-col divide-y divide-app-border rounded-xl border border-app-border">
@@ -72,7 +66,7 @@ export function ProductPreview() {
                     {m.preview_chapter({ chapter: item.chapter })}
                   </span>
                   <span className="rounded-md bg-app-accent-soft px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-app-accent-strong">
-                    {item.score}
+                    {item.score}/10
                   </span>
                 </div>
               </li>

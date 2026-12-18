@@ -1,3 +1,4 @@
+import { hardnessScore } from "@app-template/text-analysis";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 import { protectedProcedure } from "../index";
@@ -27,7 +28,7 @@ export const exportRouter = {
       const cards = await context.db.vocabCard.findMany({
         where: { bookId: book.id, userId },
         include: { reviewState: true },
-        orderBy: { priorityScore: "desc" },
+        orderBy: [{ isHard: "desc" }, { difficulty: "desc" }, { priorityScore: "desc" }],
       });
       const rows: Array<Array<string>> = [
         [
@@ -40,11 +41,14 @@ export const exportRouter = {
           "Example",
           "Example translation",
           "Frequency",
+          "Hardness",
+          "Hard",
           "Status",
         ],
       ];
       for (const card of cards) {
         const example = toExamples(card.examples)[0];
+        const hardness = hardnessScore({ difficulty: card.difficulty, isHard: card.isHard });
         rows.push([
           card.displayForm,
           card.lemma ?? "",
@@ -55,6 +59,8 @@ export const exportRouter = {
           example?.source ?? "",
           example?.translation ?? "",
           String(card.bookFrequency),
+          String(hardness),
+          card.isHard ? "yes" : "no",
           card.reviewState?.status ?? "NEW",
         ]);
       }

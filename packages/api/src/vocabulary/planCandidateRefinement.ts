@@ -1,5 +1,17 @@
-import { combinePriority } from "@app-template/text-analysis";
-import type { RefinedItem } from "./refinementSchema";
+import { ANALYSIS_TUNING, combinePriority } from "@app-template/text-analysis";
+import type { PhraseType, RefinedItem } from "./refinementSchema";
+
+const VALUABLE_PHRASE_TYPES = new Set<PhraseType>(["IDIOM", "PHRASAL_VERB"]);
+
+function isWorthLearning(result: RefinedItem): boolean {
+  if (result.shouldSkip) {
+    return false;
+  }
+  if (result.difficulty >= ANALYSIS_TUNING.minKeepDifficulty) {
+    return true;
+  }
+  return VALUABLE_PHRASE_TYPES.has(result.phraseType) && result.usefulness >= 0.7;
+}
 
 export interface StoredCandidate {
   id: string;
@@ -78,7 +90,7 @@ export function planCandidateRefinement({
       plan.unresolvedIds.push(candidate.id);
       continue;
     }
-    if (result.shouldSkip) {
+    if (!isWorthLearning(result)) {
       plan.skippedIds.push(candidate.id);
       continue;
     }

@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { DifficultyScore } from "@/components/books/DifficultyScore";
 import { Badge } from "@/components/ui/Badge";
 import { directionFor } from "@/lib/languages";
 import { phraseTypeLabel } from "@/lib/vocabularyLabels";
@@ -18,6 +19,7 @@ export function StudyCardFrame({ card, bookLanguage, prompt, children, footer }:
     <article className="flex flex-col gap-6 rounded-3xl border border-app-border bg-app-surface p-6 shadow-(--app-shadow-floating) sm:p-8">
       <header className="flex flex-col items-center gap-3 text-center">
         <div className="flex flex-wrap items-center justify-center gap-2">
+          <DifficultyScore difficulty={card.difficulty} isHard={card.isHard} />
           {card.phraseType != null && card.phraseType !== "WORD" ? (
             <Badge variant="highlight">{phraseTypeLabel({ phraseType: card.phraseType })}</Badge>
           ) : null}

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BookOpenCheck, Download, GraduationCap, Loader2, PlusCircle, Trash2 } from "lucide-react";
+import { Download, GraduationCap, Loader2, PlusCircle, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Progress } from "@/components/ui/Progress";
@@ -14,6 +14,7 @@ interface Counts {
   known: number;
   learning: number;
   fresh: number;
+  hard: number;
 }
 
 interface Props {
@@ -37,7 +38,6 @@ export function BookOverviewHeader({
 }: Props) {
   const locale = useLocale();
   const toLearn = counts.fresh + counts.learning;
-  const percent = counts.total === 0 ? 0 : Math.round((counts.known / counts.total) * 100);
 
   return (
     <section className="grid grid-cols-1 gap-px overflow-hidden rounded-3xl border border-app-border bg-app-border shadow-(--app-shadow-raised) lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.8fr)]">
@@ -107,42 +107,30 @@ export function BookOverviewHeader({
             {isPreparing ? <Loader2 className="animate-spin" /> : <PlusCircle />}
             {isPreparing ? m.overview_preparing() : m.overview_add_more_words()}
           </Button>
-          {counts.known > 0 ? (
-            <Link
-              to="/study/$bookId"
-              params={{ bookId: book.id }}
-              search={{ scope: "KNOWN" }}
-              className={buttonVariants({ size: "lg", variant: "ghost" })}
-            >
-              <BookOpenCheck data-icon="inline-start" />
-              {m.overview_review_known()}
-            </Link>
-          ) : null}
         </div>
       </div>
 
       <aside className="flex min-w-0 flex-col gap-5 bg-app-surface-soft p-6 sm:p-8">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-app-text-muted">{m.overview_progress()}</span>
+          <span className="text-sm font-medium text-app-text-muted">{m.overview_queue()}</span>
           <span className="font-mono text-2xl font-semibold text-app-text tabular-nums">
-            {percent}%
+            {toLearn}
           </span>
         </div>
         <Progress
-          value={counts.known}
-          secondaryValue={counts.learning}
-          max={Math.max(1, counts.total)}
-          tone="success"
+          value={counts.learning}
+          max={Math.max(1, toLearn)}
+          tone="accent"
           size="lg"
-          label={m.overview_progress()}
+          label={m.overview_queue()}
         />
         <dl className="grid grid-cols-3 gap-2">
-          <OverviewStat label={m.status_known()} value={counts.known} dotClass="bg-app-success" />
           <OverviewStat
-            label={m.status_learning()}
+            label={m.filter_learning()}
             value={counts.learning}
             dotClass="bg-app-warning"
           />
+          <OverviewStat label={m.filter_hard()} value={counts.hard} dotClass="bg-app-red" />
           <OverviewStat label={m.status_new()} value={counts.fresh} dotClass="bg-app-accent" />
         </dl>
         <div className="mt-auto flex flex-wrap gap-2 border-t border-app-border pt-4">

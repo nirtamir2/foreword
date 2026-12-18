@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Library, LogIn, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, Library, LogIn, Plus, Sparkles } from "lucide-react";
 import { ProductPreview } from "@/components/landing/ProductPreview";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
@@ -20,7 +20,7 @@ export function LandingHero({ isSignedIn }: Props) {
       <div className="container mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,0.9fr)] lg:items-center lg:py-24">
         <div className="flex min-w-0 animate-rise flex-col gap-7">
           <Badge variant="accent">
-            <ShieldCheck />
+            <Sparkles />
             {m.hero_badge()}
           </Badge>
           <div className="flex flex-col gap-5">
@@ -75,9 +75,9 @@ export function LandingHero({ isSignedIn }: Props) {
             </div>
             <div className="flex flex-col gap-1">
               <dt className="text-xs font-medium text-app-text-subtle uppercase">
-                {m.hero_stat_privacy_label()}
+                {m.hero_stat_hard_label()}
               </dt>
-              <dd className="font-semibold text-app-text">{m.hero_stat_privacy_value()}</dd>
+              <dd className="font-semibold text-app-text">{m.hero_stat_hard_value()}</dd>
             </div>
             <div className="flex flex-col gap-1">
               <dt className="text-xs font-medium text-app-text-subtle uppercase">

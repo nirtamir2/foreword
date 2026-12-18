@@ -146,6 +146,7 @@ model VocabCard {
   bookFrequency     Int
   firstChapterIndex Int
   priorityScore     Float
+  isHard            Boolean         @default(false)
   aiModel           String?
   edited            Boolean         @default(false)
   createdAt         DateTime        @default(now())
@@ -157,6 +158,7 @@ model VocabCard {
   @@unique([bookId, headword])
   @@index([userId])
   @@index([bookId, priorityScore])
+  @@index([bookId, isHard, difficulty])
   @@map("vocab_card")
 }
 

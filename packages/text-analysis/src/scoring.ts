@@ -2,11 +2,11 @@ import type { LearnerLevel, ScoreBreakdown } from "./types";
 
 /** Relative weight of each signal in the final priority. Sums to 1. */
 export const PRIORITY_WEIGHTS = {
-  difficulty: 0.3,
-  earliness: 0.25,
-  frequencyWeight: 0.2,
-  usefulness: 0.15,
-  storyImportance: 0.1,
+  difficulty: 0.45,
+  earliness: 0.2,
+  frequencyWeight: 0.15,
+  usefulness: 0.12,
+  storyImportance: 0.08,
 } as const satisfies Record<keyof ScoreBreakdown, number>;
 
 /** Frequency rank a learner at each level is assumed to already know. */
@@ -17,7 +17,11 @@ export const LEVEL_KNOWN_RANK: Record<LearnerLevel, number> = {
 };
 
 export const ANALYSIS_TUNING = {
-  minWordDifficulty: 0.15,
+  minWordDifficulty: 0.28,
+  /** After AI refinement, drop cards easier than this unless they are useful phrases. */
+  minKeepDifficulty: 0.35,
+  /** Floor applied when the learner marks a word as hard. */
+  userHardFloor: 0.85,
   minWordLength: 3,
   minBigramCount: 3,
   minTrigramCount: 2,
@@ -36,6 +40,28 @@ export const ANALYSIS_TUNING = {
 
 export function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
+}
+
+/** Difficulty used for ranking after the learner's hard flag. */
+export function effectiveDifficulty({
+  difficulty,
+  isHard,
+}: {
+  difficulty: number;
+  isHard: boolean;
+}): number {
+  return isHard ? Math.max(difficulty, ANALYSIS_TUNING.userHardFloor) : difficulty;
+}
+
+/** Visible 1–10 hardness. Marking a word hard floors the score at 9. */
+export function hardnessScore({
+  difficulty,
+  isHard,
+}: {
+  difficulty: number;
+  isHard: boolean;
+}): number {
+  return Math.min(10, Math.max(1, Math.round(effectiveDifficulty({ difficulty, isHard }) * 10)));
 }
 
 /**

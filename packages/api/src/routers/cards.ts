@@ -4,10 +4,11 @@ import { assertBookOwnership, protectedProcedure } from "../index";
 import { toExamples } from "../vocabulary/examples";
 
 export const reviewStatusSchema = z.enum(["NEW", "LEARNING", "KNOWN"]);
-export const cardSortSchema = z.enum(["priority", "alphabetical", "recent"]);
+export const cardSortSchema = z.enum(["priority", "difficulty", "alphabetical", "recent"]);
 
 const ORDER_BY = {
-  priority: [{ priorityScore: "desc" }, { createdAt: "asc" }],
+  priority: [{ isHard: "desc" }, { priorityScore: "desc" }, { createdAt: "asc" }],
+  difficulty: [{ isHard: "desc" }, { difficulty: "desc" }, { priorityScore: "desc" }],
   alphabetical: [{ displayForm: "asc" }],
   recent: [{ createdAt: "desc" }],
 } as const;
@@ -53,6 +54,7 @@ export const cardsRouter = {
         bookFrequency: card.bookFrequency,
         firstChapterIndex: card.firstChapterIndex,
         priorityScore: card.priorityScore,
+        isHard: card.isHard,
         edited: card.edited,
         createdAt: card.createdAt,
         status: card.reviewState?.status ?? ("NEW" as const),
@@ -117,6 +119,40 @@ export const cardsRouter = {
               status: input.status,
               knownAt: input.status === "KNOWN" ? now : null,
             },
+          });
+        }
+      });
+      return { updated: owned.length };
+    }),
+
+  /** Mark cards as hard so they sort first and show a higher hardness score. */
+  setHard: protectedProcedure
+    .input(z.object({ cardIds: cardIdsSchema, isHard: z.boolean() }))
+    .handler(async ({ input, context }) => {
+      const userId = context.session.user.id;
+      const owned = await context.db.vocabCard.findMany({
+        where: { id: { in: input.cardIds }, userId },
+        select: { id: true, reviewState: { select: { status: true } } },
+      });
+      if (owned.length !== input.cardIds.length) {
+        throw new ORPCError("NOT_FOUND", { message: "One or more cards were not found" });
+      }
+      await context.db.$transaction(async (tx) => {
+        await tx.vocabCard.updateMany({
+          where: { id: { in: input.cardIds }, userId },
+          data: { isHard: input.isHard },
+        });
+        if (!input.isHard) {
+          return;
+        }
+        for (const card of owned) {
+          if (card.reviewState?.status === "LEARNING") {
+            continue;
+          }
+          await tx.reviewState.upsert({
+            where: { cardId: card.id },
+            create: { cardId: card.id, userId, status: "LEARNING" },
+            update: { status: "LEARNING", knownAt: null },
           });
         }
       });

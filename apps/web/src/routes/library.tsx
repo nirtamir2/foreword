@@ -42,6 +42,7 @@ function LibraryComponent() {
     totals.cards += book.cardCount;
     totals.known += book.knownCount;
   }
+  const remaining = Math.max(0, totals.cards - totals.known);
 
   return (
     <PageLayout
@@ -66,8 +67,7 @@ function LibraryComponent() {
                 ? m.library_subtitle_empty()
                 : m.library_subtitle({
                     books: books.length,
-                    known: totals.known,
-                    cards: totals.cards,
+                    remaining,
                   })}
             </p>
           </div>

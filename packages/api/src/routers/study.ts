@@ -60,7 +60,7 @@ export const studyRouter = {
         context.db.vocabCard.findMany({
           where: { bookId: book.id, userId, ...statusFilter },
           include: { reviewState: true, video: { select: { status: true, videoUrl: true } } },
-          orderBy: [{ priorityScore: "desc" }, { createdAt: "asc" }],
+          orderBy: [{ isHard: "desc" }, { difficulty: "desc" }, { priorityScore: "desc" }],
           take: input.limit,
         }),
         context.db.vocabCard.findMany({
@@ -89,6 +89,7 @@ export const studyRouter = {
           explanation: card.explanation,
           examples: toExamples(card.examples),
           difficulty: card.difficulty,
+          isHard: card.isHard,
           status: card.reviewState?.status ?? ("NEW" as const),
           timesSeen: card.reviewState?.timesSeen ?? 0,
           videoStatus: card.video?.status ?? null,

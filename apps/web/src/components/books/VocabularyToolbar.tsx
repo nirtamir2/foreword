@@ -9,13 +9,21 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { m } from "@/paraglide/messages.js";
 
-export type KnowledgeFilter = "TO_LEARN" | "NEW" | "LEARNING" | "KNOWN" | "ALL";
-export type CardSort = "priority" | "alphabetical" | "recent";
+export type KnowledgeFilter = "TO_LEARN" | "LEARNING" | "HARD" | "KNOWN";
+export type CardSort = "difficulty" | "priority" | "alphabetical" | "recent";
 
-export const CARD_SORTS: ReadonlyArray<CardSort> = ["priority", "alphabetical", "recent"];
+export const CARD_SORTS: ReadonlyArray<CardSort> = [
+  "difficulty",
+  "priority",
+  "alphabetical",
+  "recent",
+];
 
 export function sortLabel({ sort }: { sort: CardSort }): string {
   switch (sort) {
+    case "difficulty": {
+      return m.sort_difficulty();
+    }
     case "priority": {
       return m.sort_priority();
     }

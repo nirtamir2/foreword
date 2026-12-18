@@ -1,8 +1,8 @@
-import { Clapperboard, Download, Languages, ListOrdered, Lock, Repeat } from "lucide-react";
+import { Clapperboard, Download, Flame, Languages, ListOrdered, Repeat } from "lucide-react";
 import { m } from "@/paraglide/messages.js";
 
 const FEATURES = [
-  { icon: Lock, title: m.feature_private_title, description: m.feature_private_description },
+  { icon: Flame, title: m.feature_hard_title, description: m.feature_hard_description },
   { icon: ListOrdered, title: m.feature_ranking_title, description: m.feature_ranking_description },
   { icon: Repeat, title: m.feature_modes_title, description: m.feature_modes_description },
   { icon: Clapperboard, title: m.feature_video_title, description: m.feature_video_description },

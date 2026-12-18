@@ -47,7 +47,7 @@ export const Route = createFileRoute("/books/$bookId")({
         orpc.books.get.queryOptions({ input: { bookId: params.bookId } }),
       ),
       context.queryClient.ensureQueryData(
-        orpc.cards.list.queryOptions({ input: { bookId: params.bookId, sort: "priority" } }),
+        orpc.cards.list.queryOptions({ input: { bookId: params.bookId, sort: "difficulty" } }),
       ),
     ]);
   },
@@ -65,13 +65,14 @@ function filterCards({
     case "TO_LEARN": {
       return cards.filter((card) => card.status !== "KNOWN");
     }
-    case "ALL": {
-      return cards;
+    case "LEARNING": {
+      return cards.filter((card) => card.status === "LEARNING");
     }
-    case "NEW":
-    case "LEARNING":
+    case "HARD": {
+      return cards.filter((card) => card.isHard && card.status !== "KNOWN");
+    }
     case "KNOWN": {
-      return cards.filter((card) => card.status === filter);
+      return cards.filter((card) => card.status === "KNOWN");
     }
   }
 }
@@ -88,7 +89,7 @@ function BookComponent() {
   const { bookId } = Route.useParams();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<KnowledgeFilter>("TO_LEARN");
-  const [sort, setSort] = useState<CardSort>("priority");
+  const [sort, setSort] = useState<CardSort>("difficulty");
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const bookQuery = useQuery(orpc.books.get.queryOptions({ input: { bookId } }));
@@ -104,14 +105,14 @@ function BookComponent() {
     known: cards.filter((card) => card.status === "KNOWN").length,
     learning: cards.filter((card) => card.status === "LEARNING").length,
     fresh: cards.filter((card) => card.status === "NEW").length,
+    hard: cards.filter((card) => card.isHard && card.status !== "KNOWN").length,
   };
   const filtered = filterCards({ cards, filter });
   const filters: ReadonlyArray<{ value: KnowledgeFilter; label: string; count: number }> = [
     { value: "TO_LEARN", label: m.filter_to_learn(), count: counts.fresh + counts.learning },
-    { value: "NEW", label: m.filter_new(), count: counts.fresh },
     { value: "LEARNING", label: m.filter_learning(), count: counts.learning },
-    { value: "KNOWN", label: m.filter_known(), count: counts.known },
-    { value: "ALL", label: m.filter_all(), count: counts.total },
+    { value: "HARD", label: m.filter_hard(), count: counts.hard },
+    { value: "KNOWN", label: m.filter_dismissed(), count: counts.known },
   ];
 
   const state =
@@ -271,10 +272,10 @@ function BookComponent() {
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      setFilter("ALL");
+                      setFilter("TO_LEARN");
                     }}
                   >
-                    {m.vocabulary_show_all()}
+                    {m.filter_to_learn()}
                   </Button>
                 }
               />

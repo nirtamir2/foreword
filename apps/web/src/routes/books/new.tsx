@@ -247,7 +247,6 @@ function NewBookComponent() {
                 }}
               />
             </section>
-            <p className="text-center text-xs text-app-text-subtle">{m.new_book_privacy_note()}</p>
           </div>
         ) : null}
 
